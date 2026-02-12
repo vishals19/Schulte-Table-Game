@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroGrid</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins,sans-serif;}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#1f4037,#99f2c8);
+}
+
+.app{
+width:95%;
+max-width:500px;
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(15px);
+padding:20px;
+border-radius:20px;
+color:white;
+box-shadow:0 20px 40px rgba(0,0,0,0.3);
+text-align:center;
+}
+
+h1{
+font-weight:600;
+margin-bottom:10px;
+}
+
+.controls{
+margin:10px 0;
+}
+
+select,button,input{
+padding:8px 12px;
+border-radius:10px;
+border:none;
+margin:5px;
+font-size:14px;
+}
+
+button{
+background:#ffffff;
+color:#1f4037;
+font-weight:600;
+cursor:pointer;
+transition:0.2s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+.stats{
+margin-top:10px;
+font-size:14px;
+display:flex;
+flex-wrap:wrap;
+justify-content:center;
+gap:10px;
+}
+
+.grid{
+display:grid;
+gap:8px;
+justify-content:center;
+margin:20px 0;
+}
+
+.cell{
+background:white;
+color:#1f4037;
+font-weight:600;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:12px;
+cursor:pointer;
+transition:0.15s;
+}
+
+.cell:hover{
+transform:scale(1.05);
+}
+
+.correct{
+background:#4CAF50!important;
+color:white;
+}
+
+.wrong{
+background:#f44336!important;
+color:white;
+}
+
+.winScreen{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.8);
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+color:white;
+font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+<h1>🧠 NeuroGrid</h1>
+
+<input id="username" placeholder="Your Name">
+
+<div class="controls">
+<select id="difficulty">
+<option value="3">Easy</option>
+<option value="4">Medium</option>
+<option value="5">Hard</option>
+<option value="6">Expert</option>
+</select>
+<button onclick="startGame()">Start</button>
+</div>
+
+<div class="stats">
+<div>⏱ <span id="timer">0</span>s</div>
+<div>❌ <span id="mistakes">0</span></div>
+<div>🔥 <span id="combo">0</span></div>
+<div>🎯 <span id="accuracy">100</span>%</div>
+</div>
+
+<div id="grid" class="grid"></div>
+
+</div>
+
+<div id="winScreen" class="winScreen">
+<div id="resultText"></div>
+<button onclick="closeWin()">Play Again</button>
+</div>
+
+<script>
+let size,current,startTime,interval;
+let mistakes=0,total=0,combo=0;
+
+function startGame(){
+size=parseInt(document.getElementById("difficulty").value);
+current=1;
+mistakes=0;
+total=0;
+combo=0;
+
+document.getElementById("mistakes").textContent=0;
+document.getElementById("combo").textContent=0;
+document.getElementById("accuracy").textContent=100;
+
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+grid.style.gridTemplateColumns=`repeat(${size},60px)`;
+
+let arr=[];
+for(let i=1;i<=size*size;i++) arr.push(i);
+
+for(let i=arr.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[arr[i],arr[j]]=[arr[j],arr[i]];
+}
+
+arr.forEach(num=>{
+let cell=document.createElement("div");
+cell.className="cell";
+cell.style.width="60px";
+cell.style.height="60px";
+cell.textContent=num;
+cell.onclick=()=>handleClick(cell,num);
+grid.appendChild(cell);
+});
+
+startTimer();
+}
+
+function handleClick(cell,num){
+total++;
+if(num===current){
+cell.classList.add("correct");
+current++;
+combo++;
+document.getElementById("combo").textContent=combo;
+if(current>size*size) finishGame();
+}else{
+mistakes++;
+combo=0;
+cell.classList.add("wrong");
+setTimeout(()=>cell.classList.remove("wrong"),200);
+document.getElementById("mistakes").textContent=mistakes;
+document.getElementById("combo").textContent=combo;
+}
+updateAccuracy();
+}
+
+function updateAccuracy(){
+let acc=((total-mistakes)/total)*100;
+document.getElementById("accuracy").textContent=acc.toFixed(0);
+}
+
+function startTimer(){
+clearInterval(interval);
+startTime=Date.now();
+interval=setInterval(()=>{
+let t=Math.floor((Date.now()-startTime)/1000);
+document.getElementById("timer").textContent=t;
+},1000);
+}
+
+function finishGame(){
+clearInterval(interval);
+let time=document.getElementById("timer").textContent;
+document.getElementById("resultText").innerHTML=
+"Finished in "+time+" seconds";
+document.getElementById("winScreen").style.display="flex";
+}
+
+function closeWin(){
+document.getElementById("winScreen").style.display="none";
+startGame();
+}
+
+startGame();
+</script>
+
+</body>
+</html>
